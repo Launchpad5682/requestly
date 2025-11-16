@@ -120,7 +120,29 @@ const AuthHandler: React.FC<{}> = () => {
         emailTypeRef.current = mailType;
 
         const planDetails = preparePlan(firestorePlanDetails);
-        const isUserPremium = isPremiumUser(planDetails);
+        // Enable premium for local development
+        const isLocalDev = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        const localPlanDetails =
+          isLocalDev && !planDetails
+            ? {
+                planId: "professional",
+                status: "active",
+                planName: "Professional",
+                type: "individual",
+                subscription: {
+                  cancelAtPeriodEnd: false,
+                  endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0], // 1 year from now
+                  startDate: new Date().toISOString().split("T")[0],
+                  id: "local_dev_subscription",
+                  duration: "annually",
+                  quantity: 1,
+                  billingId: null,
+                  isBrowserstackSubscription: false,
+                },
+              }
+            : planDetails;
+        const finalPlanDetails = localPlanDetails || planDetails;
+        const isUserPremium = isPremiumUser(finalPlanDetails);
 
         window.isSyncEnabled = isSyncEnabled;
         window.keySetDoneisSyncEnabled = true;
@@ -131,10 +153,12 @@ const AuthHandler: React.FC<{}> = () => {
             details: {
               profile: authData,
               isLoggedIn: true,
-              planDetails: {
-                ...planDetails,
-                planName: getPlanName(planDetails),
-              },
+              planDetails: finalPlanDetails
+                ? {
+                    ...finalPlanDetails,
+                    planName: getPlanName(finalPlanDetails),
+                  }
+                : null,
               isBackupEnabled,
               isSyncEnabled,
               isPremium: isUserPremium,
@@ -262,11 +286,33 @@ const AuthHandler: React.FC<{}> = () => {
         clientStorageService.removeStorageObject(GLOBAL_CONSTANTS.STORAGE_KEYS.REFRESH_TOKEN);
         // set amplitude anon id to local storage:
         const planDetails = preparePlan();
+        // Enable premium for local development
+        const isLocalDev = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        const localPlanDetails = isLocalDev
+          ? {
+              planId: "professional",
+              status: "active",
+              planName: "Professional",
+              type: "individual",
+              subscription: {
+                cancelAtPeriodEnd: false,
+                endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0], // 1 year from now
+                startDate: new Date().toISOString().split("T")[0],
+                id: "local_dev_subscription",
+                duration: "annually",
+                quantity: 1,
+                billingId: null,
+                isBrowserstackSubscription: false,
+              },
+            }
+          : planDetails;
         dispatch(
           globalActions.updateUserInfo({
             loggedIn: false,
             // @ts-ignore
-            details: planDetails ? { planDetails, isPremium: isPremiumUser(planDetails) } : null,
+            details: localPlanDetails
+              ? { planDetails: localPlanDetails, isPremium: isPremiumUser(localPlanDetails) }
+              : null,
           })
         );
         dispatch(

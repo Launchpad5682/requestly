@@ -50,6 +50,11 @@ export const isPlanExpired = (planDetails) => {
 };
 
 export const isPremiumUser = (userPlanDetails) => {
+  // Enable premium features for local development
+  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+    return true;
+  }
+
   if (!userPlanDetails) {
     return false;
   }
